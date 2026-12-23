@@ -1,6 +1,6 @@
-package Utils.Interfaces.Implementation;
+package HTMLElements;
 
-import Utils.Interfaces.Input;
+import HTMLElements.Interfaces.Input;
 import Utils.WrapperWebElementImpl.WrapperWebElementImpl;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;

@@ -1,8 +1,8 @@
 package Pages;
 
 import ContextConfig.UI.BasePage;
+import HTMLElements.Interfaces.Input;
 import Utils.Interfaces.Button;
-import Utils.Interfaces.Input;
 import lombok.extern.slf4j.Slf4j;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;

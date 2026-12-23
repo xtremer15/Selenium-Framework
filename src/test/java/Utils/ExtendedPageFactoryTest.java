@@ -1,7 +1,7 @@
 package Utils;
 
+import HTMLElements.Interfaces.Input;
 import Utils.Interfaces.Button;
-import Utils.Interfaces.Input;
 import Utils.WrapperWebElementImpl.WrapperWebElement;
 import Utils.factory.ExtendedPageFactory;
 import elementHighLighter.ElementHighlighter;
@@ -65,9 +65,12 @@ public class ExtendedPageFactoryTest {
         Assert.assertTrue(executedScripts.stream().anyMatch(s -> s.contains("scrollIntoView")),
                 "ButtonEle.click() should scroll element into view");
 
-        // Input proxy types via sendKeys
+        // Input proxy types via sendKeys and custom simulateUserTyping
         page.searchInput.sendKeys("hello");
         Assert.assertEquals(searchEl.typedText.toString(), "hello");
+        page.searchInput.clear();
+        page.searchInput.simulateUserTyping("hi");
+        Assert.assertEquals(searchEl.typedText.toString(), "hi");
 
         // List<Button> wraps every element
         Assert.assertEquals(page.itemButtons.size(), 2);

@@ -1,6 +1,6 @@
-package Utils.Interfaces;
+package HTMLElements.Interfaces;
 
-import Utils.Interfaces.Implementation.InputImpl;
+import HTMLElements.InputImpl;
 import Utils.WrapperWebElementImpl.WrapperWebElement;
 import Utils.annotation.ImplementedBy;
 
