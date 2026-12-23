@@ -4,56 +4,51 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.WrapsDriver;
-import org.openqa.selenium.support.events.AbstractWebDriverEventListener;
-import org.openqa.selenium.support.events.EventFiringWebDriver;
+import org.openqa.selenium.support.events.EventFiringDecorator;
+import org.openqa.selenium.support.events.WebDriverListener;
 
+/**
+ * Selenium 4 element highlighter backed by {@link EventFiringDecorator} and {@link WebDriverListener}.
+ */
 public class ElementHighlighter implements WrapsDriver {
-    EventFiringWebDriver driver;
 
-    public ElementHighlighter(final WebDriver aDriver,
-                              final String desiredBackgroundColour) {
+    private final WebDriver decoratedDriver;
 
-        driver = new EventFiringWebDriver(aDriver);
-        driver.register(new ElementHighlighterListener(
-                driver, desiredBackgroundColour));
+    public ElementHighlighter(final WebDriver originalDriver, final String desiredBackgroundColour) {
+        WebDriverListener listener = new ElementHighlighterListener(originalDriver, desiredBackgroundColour);
+        this.decoratedDriver = new EventFiringDecorator<>(listener).decorate(originalDriver);
+    }
+
+    public static WebDriver decorate(final WebDriver originalDriver, final String desiredBackgroundColour) {
+        return new ElementHighlighter(originalDriver, desiredBackgroundColour).getWrappedDriver();
     }
 
     @Override
     public WebDriver getWrappedDriver() {
-        return driver;
+        return decoratedDriver;
     }
 
-    private class ElementHighlighterListener extends AbstractWebDriverEventListener {
+    public static final class ElementHighlighterListener implements WebDriverListener {
 
-        HighlightElement highlighter;
+        private final HighlightElement highlighter;
 
-        public ElementHighlighterListener(WebDriver driver,
-                                          final String highlightColour) {
-
-            highlighter = new HighlightElement(driver, highlightColour);
+        public ElementHighlighterListener(WebDriver originalDriver, final String highlightColour) {
+            this.highlighter = new HighlightElement(originalDriver, highlightColour);
         }
 
         @Override
-        public void beforeClickOn(final WebElement element, final WebDriver driver) {
+        public void beforeClick(final WebElement element) {
             highlighter.highlight(element);
-            super.beforeClickOn(element, driver);
         }
 
         @Override
-        public void beforeChangeValueOf(final WebElement element,
-                                        final WebDriver driver,
-                                        final CharSequence[] keysToSend) {
-
+        public void beforeSendKeys(final WebElement element, final CharSequence... keysToSend) {
             highlighter.highlight(element);
-            super.beforeChangeValueOf(element, driver, keysToSend);
         }
 
         @Override
-        public void afterFindBy(final By by, final WebElement element,
-                                final WebDriver driver) {
-
-            highlighter.highlight(element);
-            super.afterFindBy(by, element, driver);
+        public void afterFindElement(final WebDriver driver, final By locator, final WebElement result) {
+            highlighter.highlight(result);
         }
     }
 }

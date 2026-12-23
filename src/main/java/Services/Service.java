@@ -3,33 +3,25 @@ package Services;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
-import io.restassured.specification.RequestSpecification;
+import lombok.Getter;
 
-import java.util.HashMap;
+import java.util.Map;
 
+@Getter
 public class Service {
 
-    RequestSpecification httpRequest = RestAssured.given();
+    private final String name = "tito";
+    private final String pass = "ceva";
 
-    private String name ="tito";
-    private String pass =  "ceva";
-
-
-    public ValidatableResponse httpGET(HashMap<String, Integer> params) {
-        return httpRequest.header("Content-Type", "application/json")
+    public ValidatableResponse httpGET(Map<String, ?> queryParams) {
+        return RestAssured.given()
+                .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
-                .params(params)
-                .and().get()
-                .then().log().all().and().extract().response()
-                .then().assertThat().statusCode(200);
-    }
-
-
-    public String getName() {
-        return name;
-    }
-
-    public String getPass() {
-        return pass;
+                .queryParams(queryParams)
+                .when()
+                .get()
+                .then()
+                .log().all()
+                .statusCode(200);
     }
 }

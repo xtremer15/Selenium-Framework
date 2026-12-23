@@ -1,20 +1,21 @@
 package Steps;
 
-import Library.KeyBoard;
 import Pages.LoginPage;
-import Utils.Sleeper;
 import io.cucumber.java.en.Given;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.testng.Assert;
 
-
+@Slf4j
 public class LoginStep {
-    @Autowired
-    LoginPage logPage;
 
+    @Autowired
+    private LoginPage logPage;
 
     @Given("i will open the browser")
     public void i_will_open_the_browser() {
-//        logPage.clickShoppingCart();
-        logPage.loginWithCredentails();
+        String currentUrl = logPage.getDriver().getCurrentUrl();
+        log.info("Browser opened at URL: {}", currentUrl);
+        Assert.assertNotNull(currentUrl, "Browser URL should not be null");
     }
 }

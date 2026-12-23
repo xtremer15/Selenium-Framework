@@ -1,16 +1,25 @@
 package runner.api;
 
+import io.cucumber.testng.AbstractTestNGCucumberTests;
+import io.cucumber.testng.CucumberOptions;
+import org.testng.ITestContext;
+import org.testng.annotations.DataProvider;
 
-import io.cucumber.junit.Cucumber;
-import io.cucumber.junit.CucumberOptions;
-import org.junit.runner.RunWith;
-
-@RunWith(Cucumber.class)
 @CucumberOptions(
-        features = {"src/test/java/features/api"},
-        glue = {"ContextConfig/API", "Steps"},
-        stepNotifications = false,
-        plugin = {"pretty", "html:target/cucumber-reports"}
+        features = {"src/test/resources/features/api"},
+        glue = {"ContextConfig.API", "Steps"},
+        publish = false,
+        plugin = {
+                "pretty",
+                "json:target/cucumber/api-report.json",
+                "html:target/cucumber/api-report.html"
+        }
 )
-public class APIRunner {
+public class APIRunner extends AbstractTestNGCucumberTests {
+
+    @Override
+    @DataProvider(parallel = true)
+    public Object[][] scenarios(ITestContext context) {
+        return super.scenarios(context);
+    }
 }

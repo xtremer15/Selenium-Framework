@@ -1,51 +1,39 @@
 package ContextConfig.UI;
 
-
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
-import org.openqa.selenium.PageLoadStrategy;
-import org.openqa.selenium.UnexpectedAlertBehaviour;
+import lombok.extern.slf4j.Slf4j;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
-import org.openqa.selenium.remote.DesiredCapabilities;
-import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
+@Slf4j
 public class Hooks {
-    @Autowired()
-    WebDriver webDriver;
+
+    @Autowired
+    private WebDriver webDriver;
+
+    @Value("${ui.baseUrl:https://eviltester.github.io/synchole/collapseable.html}")
+    private String uiBaseUrl;
+
+    @Value("${ui.implicitWaitSeconds:10}")
+    private long implicitWaitSeconds;
 
     @Before
     public void setup() {
-//        webDriver.navigate().to("https://www.advantageonlineshopping.com/#/");
-        webDriver.navigate().to("https://eviltester.github.io/synchole/collapseable.html");
+        log.info("Opening UI base URL: {}", uiBaseUrl);
+        webDriver.navigate().to(uiBaseUrl);
         webDriver.manage().window().maximize();
-        webDriver.manage().timeouts().implicitlyWait(30, TimeUnit.SECONDS);
-    }
-
-    public void chromeCapabilities() {
-
-        DesiredCapabilities capabilities = DesiredCapabilities.chrome();
-        capabilities.getCapabilityNames();
-        capabilities.acceptInsecureCerts();
-    }
-
-    public void chromeOptions() {
-        ChromeOptions chromeOptions = new ChromeOptions();
-        chromeOptions.setPageLoadStrategy(PageLoadStrategy.EAGER);
-        chromeOptions.setAcceptInsecureCerts(true);
-        chromeOptions.getPlatform();
-        chromeOptions.getBrowserName();
-        chromeOptions.getVersion();
-        chromeOptions.setUnhandledPromptBehaviour(UnexpectedAlertBehaviour.ACCEPT_AND_NOTIFY);
+        webDriver.manage().timeouts().implicitlyWait(Duration.ofSeconds(implicitWaitSeconds));
     }
 
     @After
-    public void Quit() {
-//        webDriver.close();
-//        webDriver.quit();
+    public void tearDown() {
+        if (webDriver != null) {
+            log.info("Quitting WebDriver session");
+            webDriver.quit();
+        }
     }
 }

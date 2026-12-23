@@ -5,42 +5,28 @@ import Utils.WrapperWebElementImpl.WrapperWebElementImpl;
 import Utils.annotation.ImplementedBy;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.interactions.Locatable;
-import org.openqa.selenium.internal.WrapsElement;
+import org.openqa.selenium.WrapsElement;
 import org.openqa.selenium.support.FindAll;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.FindBys;
 import org.openqa.selenium.support.pagefactory.ElementLocator;
+import org.openqa.selenium.support.pagefactory.ElementLocatorFactory;
 import org.openqa.selenium.support.pagefactory.FieldDecorator;
 import org.openqa.selenium.support.pagefactory.internal.LocatingElementListHandler;
 
-import java.lang.reflect.*;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Proxy;
+import java.lang.reflect.Type;
 import java.util.List;
 
-
 public class ElementDecorator implements FieldDecorator {
-    /**
-     * factory to use when generating ElementLocator.
-     */
-    private LocatorFactory factory;
-    protected WebDriver driver;
 
-    /**
-     * Constructor for an ElementLocatorFactory. This class is designed to replace DefaultFieldDecorator.
-     *
-     * @param factory for locating elements.
-     */
-    public ElementDecorator(LocatorFactory factory) {
-        this.factory = factory;
-    }
+    private final ElementLocatorFactory factory;
+    protected final WebDriver driver;
 
-    /**
-     * Constructor for an ElementLocatorFactory. This class is designed to replace DefaultFieldDecorator.
-     *
-     * @param factory for locating elements.
-     * @param driver  webdriver {@link WebDriver}
-     */
-    public ElementDecorator(LocatorFactory factory, WebDriver driver) {
+    public ElementDecorator(ElementLocatorFactory factory, WebDriver driver) {
         this.factory = factory;
         this.driver = driver;
     }
@@ -50,8 +36,6 @@ public class ElementDecorator implements FieldDecorator {
         if (!(WebElement.class.isAssignableFrom(field.getType()) || isDecoratableList(field))) {
             return null;
         }
-
-        final WebDriver driverRef = driver;
 
         if (field.getDeclaringClass() == WrapperWebElementImpl.class) {
             return null;
@@ -68,59 +52,41 @@ public class ElementDecorator implements FieldDecorator {
         }
 
         if (WebElement.class.isAssignableFrom(fieldType)) {
-            return proxyForLocator(loader, fieldType, locator, driverRef);
+            return proxyForLocator(loader, fieldType, locator, driver);
         } else if (List.class.isAssignableFrom(fieldType)) {
             Class<?> erasureClass = getErasureClass(field);
-            return proxyForListLocator(loader, erasureClass, locator, driverRef);
-        } else {
-            return null;
+            return proxyForListLocator(loader, erasureClass, locator, driver);
         }
+        return null;
     }
 
+    @SuppressWarnings("unchecked")
     protected <T> List<T> proxyForListLocator(ClassLoader loader, Class<T> interfaceType, ElementLocator locator, WebDriver driver) {
-        final WebDriver driverRef = driver;
         InvocationHandler handler;
-        if (interfaceType.getAnnotation(ImplementedBy.class) != null) {
-            handler = new ElementListHandler(interfaceType, locator, driverRef);
+        if (interfaceType != null && interfaceType.isAnnotationPresent(ImplementedBy.class)) {
+            handler = new ElementListHandler(interfaceType, locator, driver);
         } else {
             handler = new LocatingElementListHandler(locator);
         }
-        List<T> proxy;
-        proxy = (List<T>) Proxy.newProxyInstance(
-                loader, new Class[]{List.class}, handler);
-        return proxy;
+        return (List<T>) Proxy.newProxyInstance(loader, new Class<?>[]{List.class}, handler);
     }
 
-    /**
-     * Generate a type-parameterized locator proxy for the element in question. We use our customized InvocationHandler
-     * here to wrap classes.
-     *
-     * @param loader    ClassLoader of the wrapping class
-     * @param fieldType Interface wrapping the underlying WebElement
-     * @param locator   ElementLocator pointing at a proxy of the object on the page
-     * @param driver    Webdriver instance
-     * @param <T>       The interface of the proxy.
-     * @return proxy representing the class we need to wrap.
-     */
     protected <T> T proxyForLocator(ClassLoader loader, Class<T> fieldType, ElementLocator locator, WebDriver driver) {
-        final WebDriver driverRef = driver;
-
-        InvocationHandler handler = new ElementHandler(fieldType, locator, driverRef);
-
-        T proxy;
-        proxy = fieldType.cast(Proxy.newProxyInstance(
-                loader, new Class[]{fieldType, WebElement.class, WrapsElement.class, Locatable.class}, handler));
-        return proxy;
+        InvocationHandler handler = new ElementHandler(fieldType, locator, driver);
+        return fieldType.cast(Proxy.newProxyInstance(
+                loader,
+                new Class<?>[]{fieldType, WebElement.class, WrapsElement.class},
+                handler
+        ));
     }
 
     private Class<?> getErasureClass(Field field) {
-        // Type erasure in Java isn't complete. Attempt to discover the generic
-        // interfaceType of the list.
         Type genericType = field.getGenericType();
-        if (!(genericType instanceof ParameterizedType)) {
+        if (!(genericType instanceof ParameterizedType parameterizedType)) {
             return null;
         }
-        return (Class<?>) ((ParameterizedType) genericType).getActualTypeArguments()[0];
+        Type actualType = parameterizedType.getActualTypeArguments()[0];
+        return actualType instanceof Class<?> clazz ? clazz : null;
     }
 
     private boolean isDecoratableList(Field field) {
@@ -129,62 +95,12 @@ public class ElementDecorator implements FieldDecorator {
         }
 
         Class<?> erasureClass = getErasureClass(field);
-        if (erasureClass == null) {
+        if (erasureClass == null || !WebElement.class.isAssignableFrom(erasureClass)) {
             return false;
         }
 
-        if (!WebElement.class.isAssignableFrom(erasureClass)) {
-            return false;
-        }
-
-        if (field.getAnnotation(FindBy.class) == null &&
-                field.getAnnotation(FindBys.class) == null &&
-                field.getAnnotation(FindAll.class) == null) {
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Generate a type-parameterized locator proxy for the element in question. We use our customized InvocationHandler
-     * here to wrap classes.
-     *
-     * @param loader        ClassLoader of the wrapping class
-     * @param interfaceType Interface wrapping the underlying WebElement
-     * @param locator       ElementLocator pointing at a proxy of the object on the page
-     * @param <T>           The interface of the proxy.
-     * @return a proxy representing the class we need to wrap.
-     */
-    protected <T> T proxyForLocator(ClassLoader loader, Class<T> interfaceType, ElementLocator locator) {
-        InvocationHandler handler = new ElementHandler(interfaceType, locator);
-
-        T proxy;
-        proxy = interfaceType.cast(Proxy.newProxyInstance(
-                loader, new Class[]{interfaceType, WebElement.class, WrapsElement.class, Locatable.class}, handler));
-        return proxy;
-    }
-
-    /**
-     * generates a proxy for a list of elements to be wrapped.
-     *
-     * @param loader        classloader for the class we're presently wrapping with proxies
-     * @param interfaceType type of the element to be wrapped
-     * @param locator       locator for items on the page being wrapped
-     * @param <T>           class of the interface.
-     * @return proxy with the same type as we started with.
-     */
-    @SuppressWarnings("unchecked")
-    protected <T> List<T> proxyForListLocator(ClassLoader loader, Class<T> interfaceType, ElementLocator locator) {
-        InvocationHandler handler;
-        if (interfaceType.getAnnotation(ImplementedBy.class) != null) {
-            handler = new ElementListHandler(interfaceType, locator);
-        } else {
-            handler = new LocatingElementListHandler(locator);
-        }
-        List<T> proxy;
-        proxy = (List<T>) Proxy.newProxyInstance(
-                loader, new Class[]{List.class}, handler);
-        return proxy;
+        return field.isAnnotationPresent(FindBy.class)
+                || field.isAnnotationPresent(FindBys.class)
+                || field.isAnnotationPresent(FindAll.class);
     }
 }

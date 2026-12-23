@@ -1,25 +1,25 @@
 package runner.ui;
 
-import io.cucumber.junit.Cucumber;
-//import io.cucumber.junit.CucumberOptions;
-import io.cucumber.testng.CucumberOptions;
 import io.cucumber.testng.AbstractTestNGCucumberTests;
+import io.cucumber.testng.CucumberOptions;
+import org.testng.ITestContext;
 import org.testng.annotations.DataProvider;
-//import org.junit.runner.RunWith;
 
-
-//@RunWith(Cucumber.class)
 @CucumberOptions(
         features = {"src/test/resources/features/ui"},
-        glue = {"ContextConfig/UI", "Steps"},
+        glue = {"ContextConfig.UI", "Steps"},
         publish = false,
-        plugin = {"pretty", "junit:target/junit-reports/", "json:target/cucumber/cucumber-reports.json"}
+        plugin = {
+                "pretty",
+                "json:target/cucumber/ui-report.json",
+                "html:target/cucumber/ui-report.html"
+        }
 )
 public class UiRunner extends AbstractTestNGCucumberTests {
+
     @Override
     @DataProvider(parallel = true)
-    public Object[][] scenarios() {
-        return super.scenarios();
+    public Object[][] scenarios(ITestContext context) {
+        return super.scenarios(context);
     }
 }
-

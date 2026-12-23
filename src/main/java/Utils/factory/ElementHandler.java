@@ -7,74 +7,76 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.pagefactory.ElementLocator;
 
-import java.lang.reflect.*;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.Set;
 
 import static Utils.factory.ImplementedByProcessor.getWrapperClass;
 
 public class ElementHandler implements InvocationHandler {
-    private final ElementLocator locator;
-    private final Class<?> wrappingType;
-    private WebDriver driver;
 
     /**
-     * Generates a handler to retrieve the WebElement from a locator for a given WebElement interface descendant.
-     *
-     * @param interfaceType Interface wrapping this class. It contains a reference the the implementation.
-     * @param locator       Element locator that finds the element on a page.
-     * @param <T>           type of the interface
+     * Methods that check presence/visibility or wait for an element and therefore
+     * must not fail eagerly if the element is not yet in the DOM.
      */
-    public <T> ElementHandler(Class<T> interfaceType, ElementLocator locator) {
-        this.locator = locator;
-        if (!WrapperWebElement.class.isAssignableFrom(interfaceType)) {
-            throw new RuntimeException("interface not assignable to Element.");
-        }
+    private static final Set<String> DEFERRED_LOOKUP_METHODS = Set.of(
+            "isPresent",
+            "isVisible",
+            "elementWired",
+            "waitUntilVisible",
+            "waitByUntilVisible",
+            "waitUntilPresent",
+            "waitUntilNotVisible",
+            "waitUntilEnabled",
+            "waitUntilClickable",
+            "waitUntilDisabled",
+            "waitForCondition",
+            "fluentWait",
+            "getDriver",
+            "getWrappedDriver"
+    );
 
-        this.wrappingType = getWrapperClass(interfaceType);
-    }
+    private final ElementLocator locator;
+    private final Class<?> wrappingType;
+    private final WebDriver driver;
 
     public <T> ElementHandler(Class<T> interfaceType, ElementLocator locator, WebDriver driver) {
         this.locator = locator;
         this.driver = driver;
         if (!WrapperWebElement.class.isAssignableFrom(interfaceType)) {
-            throw new RuntimeException("interface not assignable to Element.");
+            throw new IllegalArgumentException("Interface " + interfaceType.getName() + " is not assignable to WrapperWebElement.");
         }
-
         this.wrappingType = getWrapperClass(interfaceType);
     }
 
     @Override
-    public Object invoke(Object object, Method method, Object[] objects) throws Throwable {
-
-        By by;
-        Field elementField;
-        try {
-            elementField = locator.getClass().getDeclaredField("by");
-            elementField.setAccessible(true);
-            by = (By) elementField.get(locator);
-        } catch (Exception e) {
-            throw new Exception("Failed to obtain element locator - " + locator.toString());
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        if ("toString".equals(method.getName())) {
+            return "Proxy element for: " + locator;
         }
 
-        final WebElement element;
-        try {
-            element = locator.findElement();
-        } catch (NoSuchElementException e) {
-            if ("toString".equals(method.getName())) {
-                return "Proxy element for: " + locator.toString();
-            }
-            throw new Exception("Element not found - " + locator.toString());
-        }
+        By by = (locator instanceof CustomElementLocator customLocator) ? customLocator.getBy() : null;
 
         if ("getWrappedElement".equals(method.getName())) {
-            return element;
+            return locator.findElement();
         }
-        Constructor<?> cons = wrappingType.getConstructor(WebDriver.class, WebElement.class, By.class, ElementLocator.class);
 
+        WebElement element = null;
+        if (!DEFERRED_LOOKUP_METHODS.contains(method.getName())) {
+            try {
+                element = locator.findElement();
+            } catch (NoSuchElementException e) {
+                throw e;
+            }
+        }
+
+        Constructor<?> cons = wrappingType.getConstructor(WebDriver.class, WebElement.class, By.class, ElementLocator.class);
         try {
-            Object thing = cons.newInstance(driver, element, by, locator);
-            return method.invoke(wrappingType.cast(thing), objects);
+            Object instance = cons.newInstance(driver, element, by, locator);
+            return method.invoke(wrappingType.cast(instance), args);
         } catch (InvocationTargetException e) {
-            // Unwrap the underlying exception
             throw e.getCause();
         }
     }

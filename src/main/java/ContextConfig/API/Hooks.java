@@ -2,19 +2,21 @@ package ContextConfig.API;
 
 import io.cucumber.java.Before;
 import io.restassured.RestAssured;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.PropertySource;
 
-@PropertySource("classpath:application.properties")
+@Slf4j
 public class Hooks {
 
-    String basePath = "products";
-    RestAssured restAssured;
     @Value("${baseURL:https://fakerapi.it/api/v1/}")
     private String baseURL;
 
+    @Value("${api.basePath:products}")
+    private String basePath;
+
     @Before
     public void setup() {
+        log.info("Configuring REST Assured baseURI={} basePath={}", baseURL, basePath);
         RestAssured.baseURI = baseURL;
         RestAssured.basePath = basePath;
     }

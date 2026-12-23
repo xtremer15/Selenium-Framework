@@ -1,30 +1,22 @@
 package Utils.factory;
 
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.support.pagefactory.DefaultElementLocator;
+import org.openqa.selenium.SearchContext;
 import org.openqa.selenium.support.pagefactory.ElementLocator;
 import org.openqa.selenium.support.pagefactory.ElementLocatorFactory;
 
 import java.lang.reflect.Field;
+import java.util.Objects;
 
 public class LocatorFactory implements ElementLocatorFactory {
-    private final WebDriver driver;
 
-    /**
-     * Constructor
-     *
-     * @param driver {@link WebDriver}
-     */
-    public LocatorFactory(final WebDriver driver) throws Exception {
-        if (driver == null)
-            throw new Exception("WebDriver instance is null");
-        this.driver = driver;
+    private final SearchContext searchContext;
+
+    public LocatorFactory(final SearchContext searchContext) {
+        this.searchContext = Objects.requireNonNull(searchContext, "SearchContext / WebDriver instance must not be null");
     }
 
     @Override
     public ElementLocator createLocator(final Field field) {
-        DefaultElementLocator element = new DefaultElementLocator(driver, field);
-        return element;
-
+        return new CustomElementLocator(searchContext, field);
     }
 }

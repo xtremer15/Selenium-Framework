@@ -1,36 +1,27 @@
 package ContextConfig.UI;
 
-import Interfaces.Page;
 import Utils.factory.ExtendedPageFactory;
-import org.openqa.selenium.By;
+import jakarta.annotation.PostConstruct;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.PageFactory;
-import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import javax.annotation.PostConstruct;
-import java.util.Arrays;
-import java.util.Optional;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
-public abstract class BasePage implements Page {
-    public WebDriverWait webDriverWait;
+public abstract class BasePage {
+
+    protected WebDriverWait webDriverWait;
+
     @Autowired
-    private WebDriver driver;
+    protected WebDriver driver;
 
     @PostConstruct
-    private void init() throws Exception {
+    private void init() {
         ExtendedPageFactory.initElements(driver, this);
-        webDriverWait = new WebDriverWait(driver, 15);
+        webDriverWait = new WebDriverWait(driver, Duration.ofSeconds(15));
     }
 
     public WebDriver getDriver() {
-        if (this.driver != null) {
-            return this.driver;
-        } else {
-            return null;
-        }
+        return this.driver;
     }
 }

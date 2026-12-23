@@ -1,69 +1,56 @@
 package Pages;
 
-
 import ContextConfig.UI.BasePage;
-import HTMLElements.Interfaces.Input;
-import Library.KeyBoard;
-import Services.Service;
 import Utils.Interfaces.Button;
-import Utils.Sleeper;
-import org.openqa.selenium.*;
+import Utils.Interfaces.Input;
+import lombok.extern.slf4j.Slf4j;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 
-
+@Slf4j
 public class LoginPage extends BasePage {
 
-    Service newSvc = new Service();
-
-    @Autowired
-    WebDriver driver;
-
     @FindBy(id = "search_query_top")
-    Input searchInput;
+    private Input searchInput;
 
     @FindBy(css = "#contact-link > a")
-    Button contactBtn;
+    private Button contactBtn;
 
     @FindBy(css = "#homefeatured li")
     private List<WebElement> productsList;
 
-
     @FindBy(id = "shoppingCartLink")
-    private Button shoppingCartBTN;
+    private Button shoppingCartBtn;
 
-
-    private By contact = By.cssSelector("#contact-link > a");
-    private By searchInpt = By.id("search_query_top");
-
+    private final By contact = By.cssSelector("#contact-link > a");
 
     public By getContact() {
         return contact;
     }
 
     public void clickShoppingCart() {
-        webDriverWait.until(ExpectedConditions.elementToBeClickable(shoppingCartBTN));
-        shoppingCartBTN.click();
+        webDriverWait.until(ExpectedConditions.elementToBeClickable(shoppingCartBtn));
+        shoppingCartBtn.click();
     }
 
     public WebElement findEle(By ele) {
-        return driver.findElement(ele);
+        return getDriver().findElement(ele);
     }
-
 
     public void clickContact() {
         contactBtn.click();
     }
 
-    public void showListSize() {
-        productsList.forEach(System.out::println);
+    public int getProductsCount() {
+        log.info("Found {} products", productsList.size());
+        return productsList.size();
     }
 
     public void typeText(String textToType) {
         searchInput.simulateUserTyping(textToType);
-        Sleeper.sleep(200000L);
     }
 }
