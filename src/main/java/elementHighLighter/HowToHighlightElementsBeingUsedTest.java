@@ -1,9 +1,6 @@
 package elementHighLighter;
 
-import io.github.bonigarcia.wdm.WebDriverManager;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -13,92 +10,77 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
 
+/**
+ * Reference examples demonstrating direct {@link HighlightElement} usage and automatic
+ * Selenium 4 {@link ElementHighlighter} ({@code EventFiringDecorator} + {@code WebDriverListener}) usage.
+ */
 public class HowToHighlightElementsBeingUsedTest {
 
-    /*
-        Context, Selenium-RC had a 'highlight' command that showed which elements
-        were being used. How can we replicate this functionality in WebDriver to
-        see which elements are being used.
-     */
-
-//    @BeforeAll
-    public static void setupClass() {
-        WebDriverManager.chromedriver().setup();
-    }
-
-//    @Test
     public void simpleHighlightWithDirectClass() {
-
-
         WebDriver driver = new ChromeDriver();
+        try {
+            HighlightElement highlighter = new HighlightElement(driver, "green");
+            driver.get("https://testpages.herokuapp.com/styled/index.html");
 
-        HighlightElement highlighter = new HighlightElement(driver, "green");
+            highlighter.highlight(driver.findElement(By.id("htmlformtest"))).click();
+            pauseToAllowVisibility();
 
-        //driver = new ChromeDriver();
+            highlighter.highlight(driver.findElement(By.name("username"))).sendKeys("Bob");
+            pauseToAllowVisibility();
 
-        driver.get("https://testpages.herokuapp.com/styled/index.html");
+            highlighter.highlight(driver.findElement(By.name("comments"))).clear();
+            pauseToAllowVisibility();
+            driver.findElement(By.name("comments")).sendKeys("These are bob's comments");
+            pauseToAllowVisibility();
 
-        // fill in a form
-        highlighter.highlight(driver.findElement(By.id("htmlformtest"))).click();
-        pauseToAllowVisibility();
+            final WebElement button = highlighter.highlight(
+                    driver.findElements(By.name("submitbutton")).get(1));
+            pauseToAllowVisibility();
+            button.click();
 
-        highlighter.highlight(driver.findElement(By.name("username"))).sendKeys("Bob");
-        pauseToAllowVisibility();
-
-        highlighter.highlight(driver.findElement(By.name("comments"))).clear();
-        pauseToAllowVisibility();
-        driver.findElement(By.name("comments")).sendKeys("These are bob's comments");
-        pauseToAllowVisibility();
-
-        final WebElement button = highlighter.highlight(
-                driver.findElements(By.name("submitbutton")).get(1));
-        pauseToAllowVisibility();
-        button.click();
-
-        Assertions.assertEquals("Bob",
-                new WebDriverWait(driver, Duration.ofSeconds(10)).
-                        until(ExpectedConditions.elementToBeClickable(
-                                By.id("_valueusername"))).getText());
-
-        driver.close();
+            Assertions.assertEquals("Bob",
+                    new WebDriverWait(driver, Duration.ofSeconds(10))
+                            .until(ExpectedConditions.elementToBeClickable(By.id("_valueusername")))
+                            .getText());
+        } finally {
+            driver.quit();
+        }
     }
 
-//    @Test
-    public void highlightWithEventFiringWebDriver() {
-        WebDriver driver = new ElementHighlighter(new ChromeDriver(), "pink").getWrappedDriver();
-//        driver = new ChromeDriver();
+    public void highlightWithEventFiringDecorator() {
+        WebDriver driver = ElementHighlighter.decorate(new ChromeDriver(), "pink");
+        try {
+            driver.get("https://testpages.herokuapp.com/styled/index.html");
 
+            driver.findElement(By.id("htmlformtest")).click();
+            pauseToAllowVisibility();
 
-        driver.get("https://testpages.herokuapp.com/styled/index.html");
+            driver.findElement(By.name("username")).sendKeys("Bob");
+            pauseToAllowVisibility();
 
-        // fill in a form
-        driver.findElement(By.id("htmlformtest")).click();
-        pauseToAllowVisibility();
+            driver.findElement(By.name("comments")).clear();
+            pauseToAllowVisibility();
+            driver.findElement(By.name("comments")).sendKeys("These are bob's comments");
+            pauseToAllowVisibility();
 
-        driver.findElement(By.name("username")).sendKeys("Bob");
-        pauseToAllowVisibility();
+            final WebElement button = driver.findElements(By.name("submitbutton")).get(1);
+            pauseToAllowVisibility();
+            button.click();
 
-        driver.findElement(By.name("comments")).clear();
-        pauseToAllowVisibility();
-        driver.findElement(By.name("comments")).sendKeys("These are bob's comments");
-        pauseToAllowVisibility();
-
-        final WebElement button = driver.findElements(By.name("submitbutton")).get(1);
-        pauseToAllowVisibility();
-        button.click();
-
-        Assertions.assertEquals("Bob", new WebDriverWait(driver, Duration.ofSeconds(10)).until(ExpectedConditions.elementToBeClickable(By.id("_valueusername"))).getText());
-
-//        driver.close();
+            Assertions.assertEquals("Bob",
+                    new WebDriverWait(driver, Duration.ofSeconds(10))
+                            .until(ExpectedConditions.elementToBeClickable(By.id("_valueusername")))
+                            .getText());
+        } finally {
+            driver.quit();
+        }
     }
-
 
     private void pauseToAllowVisibility() {
         try {
             Thread.sleep(1000);
-        } catch (Exception e) {
-            // ignore
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
-
 }
