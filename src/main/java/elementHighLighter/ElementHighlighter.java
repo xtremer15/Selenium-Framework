@@ -4,18 +4,16 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.WrapsDriver;
-import org.openqa.selenium.support.events.AbstractWebDriverEventListener;
-import org.openqa.selenium.support.events.EventFiringWebDriver;
+import org.openqa.selenium.support.events.EventFiringDecorator;
+import org.openqa.selenium.support.events.WebDriverListener;
 
 public class ElementHighlighter implements WrapsDriver {
-    EventFiringWebDriver driver;
+    private final WebDriver driver;
 
     public ElementHighlighter(final WebDriver aDriver,
                               final String desiredBackgroundColour) {
-
-        driver = new EventFiringWebDriver(aDriver);
-        driver.register(new ElementHighlighterListener(
-                driver, desiredBackgroundColour));
+        WebDriverListener listener = new ElementHighlighterListener(aDriver, desiredBackgroundColour);
+        this.driver = new EventFiringDecorator<>(listener).decorate(aDriver);
     }
 
     @Override
@@ -23,37 +21,31 @@ public class ElementHighlighter implements WrapsDriver {
         return driver;
     }
 
-    private class ElementHighlighterListener extends AbstractWebDriverEventListener {
+    public static class ElementHighlighterListener implements WebDriverListener {
 
-        HighlightElement highlighter;
+        private final HighlightElement highlighter;
 
         public ElementHighlighterListener(WebDriver driver,
                                           final String highlightColour) {
-
             highlighter = new HighlightElement(driver, highlightColour);
         }
 
         @Override
-        public void beforeClickOn(final WebElement element, final WebDriver driver) {
+        public void beforeClick(final WebElement element) {
             highlighter.highlight(element);
-            super.beforeClickOn(element, driver);
         }
 
         @Override
-        public void beforeChangeValueOf(final WebElement element,
-                                        final WebDriver driver,
-                                        final CharSequence[] keysToSend) {
-
+        public void beforeSendKeys(final WebElement element,
+                                   final CharSequence... keysToSend) {
             highlighter.highlight(element);
-            super.beforeChangeValueOf(element, driver, keysToSend);
         }
 
         @Override
-        public void afterFindBy(final By by, final WebElement element,
-                                final WebDriver driver) {
-
-            highlighter.highlight(element);
-            super.afterFindBy(by, element, driver);
+        public void afterFindElement(final WebDriver driver,
+                                     final By locator,
+                                     final WebElement result) {
+            highlighter.highlight(result);
         }
     }
 }

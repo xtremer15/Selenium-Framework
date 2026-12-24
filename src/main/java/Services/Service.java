@@ -16,9 +16,10 @@ public class Service {
 
 
     public ValidatableResponse httpGET(HashMap<String, Integer> params) {
-        return httpRequest.header("Content-Type", "application/json")
+        return RestAssured.given()
+                .header("Content-Type", "application/json")
                 .accept(ContentType.JSON)
-                .params(params)
+                .queryParams(params)
                 .and().get()
                 .then().log().all().and().extract().response()
                 .then().assertThat().statusCode(200);

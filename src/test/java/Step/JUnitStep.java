@@ -8,7 +8,7 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
 public class JUnitStep {
     private static WebDriver webDriver;
@@ -19,7 +19,7 @@ public class JUnitStep {
         webDriver = new ChromeDriver();
         webDriver.navigate().to("https://www.advantageonlineshopping.com/#/");
         webDriver.manage().window().maximize();
-        webDriver.manage().timeouts().implicitlyWait(30, TimeUnit.SECONDS);
+        webDriver.manage().timeouts().implicitlyWait(Duration.ofSeconds(30));
     }
 
     @AfterAll

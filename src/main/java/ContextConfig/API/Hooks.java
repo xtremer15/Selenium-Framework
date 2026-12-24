@@ -13,7 +13,7 @@ public class Hooks {
     @Value("${baseURL:https://fakerapi.it/api/v1/}")
     private String baseURL;
 
-    @Before
+    @Before("@api")
     public void setup() {
         RestAssured.baseURI = baseURL;
         RestAssured.basePath = basePath;

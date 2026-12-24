@@ -23,6 +23,11 @@ public class ServicesStep {
         System.out.println("name este =>" + name);
 
     }
+
+    @And("i will do something {string}")
+    public void i_will_do_something(String value) {
+        System.out.println("value este =>" + value);
+    }
 }
 
 
