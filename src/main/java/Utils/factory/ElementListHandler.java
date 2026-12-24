@@ -60,11 +60,10 @@ public class ElementListHandler implements InvocationHandler {
         } catch (Exception e) {
             throw new Exception("Failed to obtain element locator - " + locator.toString());
         }
-        List<Object> wrappedList = new ArrayList<Object>();
+        List<WebElement> foundElements = locator.findElements();
+        List<Object> wrappedList = new ArrayList<>(foundElements.size());
         Constructor<?> cons = wrappingType.getConstructor(WebDriver.class, WebElement.class, By.class, ElementLocator.class);
-        if (locator.findElements().size() == 0)
-            throw new Exception("Element not found  - " + locator.toString());
-        for (WebElement element : locator.findElements()) {
+        for (WebElement element : foundElements) {
             Object thing = cons.newInstance(driver, element, by, locator);
             wrappedList.add(wrappingType.cast(thing));
         }

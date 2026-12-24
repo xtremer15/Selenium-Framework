@@ -5,6 +5,7 @@ import org.openqa.selenium.*;
 import org.openqa.selenium.interactions.Coordinates;
 import org.openqa.selenium.interactions.Locatable;
 import org.openqa.selenium.support.pagefactory.ElementLocator;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.FluentWait;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -204,13 +205,13 @@ public class WrapperWebElementImpl implements WrapperWebElement {
     @Override
     public List<WrapperWebElement> findAllBy(By by) {
         waitUntilPresent();
-        return findElements(by).stream().map(element -> new WrapperWebElementImpl(driver, element, by, locator)).collect(Collectors.toList());
+        return findElements(by).stream().map(element -> new WrapperWebElementImpl(driver, element, by, null)).collect(Collectors.toList());
     }
 
     @Override
     public WrapperWebElement findBy(By by) {
         waitUntilPresent();
-        return new WrapperWebElementImpl(driver, findElement(by), by, locator);
+        return new WrapperWebElementImpl(driver, findElement(by), by, null);
     }
 
     /**
@@ -294,7 +295,7 @@ public class WrapperWebElementImpl implements WrapperWebElement {
     @Override
     public <X> X getScreenshotAs(OutputType<X> outputType) throws WebDriverException {
         log("Take Screenshot");
-        return ((TakesScreenshot) getDriver()).getScreenshotAs(outputType);
+        return getElement().getScreenshotAs(outputType);
     }
 
     @Override
@@ -306,8 +307,9 @@ public class WrapperWebElementImpl implements WrapperWebElement {
     public FluentWait fluentWait() {
         return new FluentWait<>(getDriver())
                 .withTimeout(Duration.ofSeconds(10))
-                .pollingEvery(Duration.ofSeconds(10))
-                .ignoring(NoSuchElementException.class);
+                .pollingEvery(Duration.ofMillis(500))
+                .ignoring(NoSuchElementException.class)
+                .ignoring(StaleElementReferenceException.class);
     }
 
     @Override
@@ -346,12 +348,19 @@ public class WrapperWebElementImpl implements WrapperWebElement {
 
     @Override
     public WebElement getElement() {
+        if (element == null && locator != null) {
+            element = locator.findElement();
+        }
         return element;
     }
 
     @Override
     public boolean elementWired() {
-        return getElement() != null;
+        try {
+            return getElement() != null;
+        } catch (NoSuchElementException e) {
+            return false;
+        }
     }
 
     @Override
@@ -367,71 +376,120 @@ public class WrapperWebElementImpl implements WrapperWebElement {
 
     @Override
     public WrapperWebElement waitUntilVisible() {
-     return this;
+        return waitUntilVisible(10);
     }
 
     @Override
     public WrapperWebElement waitUntilVisible(long timeOutInSeconds) {
+        if (element != null) {
+            this.element = waitForCondition(timeOutInSeconds).until(ExpectedConditions.visibilityOf(element));
+        } else if (by != null) {
+            this.element = waitForCondition(timeOutInSeconds).until(ExpectedConditions.visibilityOfElementLocated(by));
+        }
         return this;
     }
 
     @Override
     public WrapperWebElement waitByUntilVisible() {
-        return this;
+        return waitByUntilVisible(10);
     }
 
     @Override
     public WrapperWebElement waitByUntilVisible(long timeOutInSeconds) {
+        if (by != null) {
+            this.element = waitForCondition(timeOutInSeconds).until(ExpectedConditions.visibilityOfElementLocated(by));
+        } else {
+            waitUntilVisible(timeOutInSeconds);
+        }
         return this;
     }
 
     @Override
     public WrapperWebElement waitUntilPresent() {
-        return this;
+        return waitUntilPresent(10);
     }
 
     @Override
     public WrapperWebElement waitUntilPresent(long timeOutInSeconds) {
+        if (element == null && by != null) {
+            this.element = waitForCondition(timeOutInSeconds).until(ExpectedConditions.presenceOfElementLocated(by));
+        }
         return this;
     }
 
     @Override
     public boolean waitUntilNotVisible() {
-        return true;
+        return waitUntilNotVisible(10);
     }
 
     @Override
     public boolean waitUntilNotVisible(long timeOutInSeconds) {
-    return false;
+        if (element != null) {
+            return Boolean.TRUE.equals(
+                    waitForCondition(timeOutInSeconds).until(ExpectedConditions.invisibilityOf(element))
+            );
+        }
+        return by == null || Boolean.TRUE.equals(
+                waitForCondition(timeOutInSeconds).until(ExpectedConditions.invisibilityOfElementLocated(by))
+        );
     }
 
     @Override
     public WrapperWebElement waitUntilEnabled() {
-        return this;
+        return waitUntilEnabled(10);
     }
 
     @Override
     public WrapperWebElement waitUntilEnabled(long timeOutInSeconds) {
+        waitForCondition(timeOutInSeconds).until(d -> {
+            try {
+                WebElement el = (locator != null) ? locator.findElement() : element;
+                if (el != null && el.isEnabled()) {
+                    this.element = el;
+                    return true;
+                }
+                return false;
+            } catch (NoSuchElementException | StaleElementReferenceException e) {
+                return false;
+            }
+        });
         return this;
     }
 
     @Override
     public WrapperWebElement waitUntilClickable() {
-        return this;
+        return waitUntilClickable(10);
     }
 
     @Override
     public WrapperWebElement waitUntilClickable(long timeOutInSeconds) {
+        if (element != null) {
+            this.element = waitForCondition(timeOutInSeconds).until(ExpectedConditions.elementToBeClickable(element));
+        } else if (by != null) {
+            this.element = waitForCondition(timeOutInSeconds).until(ExpectedConditions.elementToBeClickable(by));
+        }
         return this;
     }
 
     @Override
     public WrapperWebElement waitUntilDisabled() {
-        return this;
+        return waitUntilDisabled(10);
     }
 
     @Override
     public WrapperWebElement waitUntilDisabled(long timeOutInSeconds) {
+        waitForCondition(timeOutInSeconds).until(d -> {
+            try {
+                WebElement el = (locator != null) ? locator.findElement() : element;
+                if (el != null && !el.isEnabled()) {
+                    this.element = el;
+                    return true;
+                }
+                return false;
+            } catch (NoSuchElementException | StaleElementReferenceException e) {
+                return false;
+            }
+        });
         return this;
     }
 
@@ -455,7 +513,7 @@ public class WrapperWebElementImpl implements WrapperWebElement {
             return true;
         } catch (ElementNotInteractableException e) {
             return true;
-        } catch (NotFoundException e) {
+        } catch (NotFoundException | StaleElementReferenceException e) {
             return false;
         }
     }
@@ -466,7 +524,10 @@ public class WrapperWebElementImpl implements WrapperWebElement {
      * @return locator
      */
     private String elementLocator() {
-        return "with { " + locator.toString() + " }";
+        if (locator != null) {
+            return "with { " + locator.toString() + " }";
+        }
+        return by != null ? "with { " + by.toString() + " }" : "";
     }
 
     private void log(String message) {

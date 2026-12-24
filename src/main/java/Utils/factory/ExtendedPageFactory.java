@@ -13,7 +13,7 @@ public class ExtendedPageFactory {
      */
     public static <T> T initElements(WebDriver driver, Class<T> pageClassToProxy) throws Exception {
         T page = instantiatePage(driver, pageClassToProxy);
-        PageFactory.initElements(new ElementDecorator(new LocatorFactory(driver)), page);
+        PageFactory.initElements(new ElementDecorator(new LocatorFactory(driver), driver), page);
         return page;
     }
 
@@ -48,7 +48,9 @@ public class ExtendedPageFactory {
                 return constructor.newInstance(driver);
             } catch (NoSuchMethodException e) {
                 try {
-                    return pageClassToProxy.newInstance();
+                    Constructor<T> defaultConstructor = pageClassToProxy.getDeclaredConstructor();
+                    defaultConstructor.setAccessible(true);
+                    return defaultConstructor.newInstance();
                 } catch (InstantiationException ie) {
                     throw new Exception("Failed to create instance of: " + pageClassToProxy.getName());
                 }
