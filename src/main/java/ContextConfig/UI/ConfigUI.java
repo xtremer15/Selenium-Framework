@@ -1,5 +1,6 @@
 package ContextConfig.UI;
 
+import Annotations.ElementVisibilityAspect;
 import HTMLElements.Button;
 import Pages.CartPage;
 import Pages.LoginPage;
@@ -9,14 +10,21 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ThreadGuard;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.*;
 
 import java.awt.*;
 
 
 @Configuration
+@EnableAspectJAutoProxy(proxyTargetClass = true)
 //@ConditionalOnProperty(name = "ui.runner.enabled", havingValue = "true")
 public class ConfigUI {
+
+    @Bean
+    ElementVisibilityAspect elementVisibilityAspect(ObjectProvider<WebDriver> webDriverProvider) {
+        return new ElementVisibilityAspect(webDriverProvider);
+    }
 
     @Bean
     @Lazy
