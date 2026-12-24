@@ -10,7 +10,8 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -23,7 +24,7 @@ public abstract class BasePage implements Page {
     @PostConstruct
     private void init() throws Exception {
         ExtendedPageFactory.initElements(driver, this);
-        webDriverWait = new WebDriverWait(driver, 15);
+        webDriverWait = new WebDriverWait(driver, Duration.ofSeconds(15));
     }
 
     public WebDriver getDriver() {

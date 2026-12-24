@@ -11,41 +11,45 @@ import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.remote.DesiredCapabilities;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
 public class Hooks {
-    @Autowired()
+    @Autowired
+    @Lazy
     WebDriver webDriver;
 
-    @Before
+    @Before("@ui")
     public void setup() {
 //        webDriver.navigate().to("https://www.advantageonlineshopping.com/#/");
         webDriver.navigate().to("https://eviltester.github.io/synchole/collapseable.html");
         webDriver.manage().window().maximize();
-        webDriver.manage().timeouts().implicitlyWait(30, TimeUnit.SECONDS);
+        webDriver.manage().timeouts().implicitlyWait(Duration.ofSeconds(30));
     }
 
     public void chromeCapabilities() {
 
-        DesiredCapabilities capabilities = DesiredCapabilities.chrome();
+        DesiredCapabilities capabilities = new DesiredCapabilities();
+        capabilities.setBrowserName("chrome");
         capabilities.getCapabilityNames();
-        capabilities.acceptInsecureCerts();
+        capabilities.setAcceptInsecureCerts(true);
     }
 
     public void chromeOptions() {
         ChromeOptions chromeOptions = new ChromeOptions();
         chromeOptions.setPageLoadStrategy(PageLoadStrategy.EAGER);
         chromeOptions.setAcceptInsecureCerts(true);
-        chromeOptions.getPlatform();
+        chromeOptions.getPlatformName();
         chromeOptions.getBrowserName();
-        chromeOptions.getVersion();
+        chromeOptions.getBrowserVersion();
         chromeOptions.setUnhandledPromptBehaviour(UnexpectedAlertBehaviour.ACCEPT_AND_NOTIFY);
     }
 
-    @After
+    @After("@ui")
     public void Quit() {
-//        webDriver.close();
-//        webDriver.quit();
+        if (webDriver != null) {
+            webDriver.quit();
+        }
     }
 }
