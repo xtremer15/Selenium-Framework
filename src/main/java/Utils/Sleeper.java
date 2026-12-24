@@ -1,11 +1,10 @@
 package Utils;
 
-public class Sleeper {
-    /**
-     * Pauses the current thread for the given duration in milliseconds.
-     *
-     * @param millis sleep duration in milliseconds
-     */
+public final class Sleeper {
+
+    private Sleeper() {
+    }
+
     public static void sleep(long millis) {
         if (millis <= 0) {
             return;

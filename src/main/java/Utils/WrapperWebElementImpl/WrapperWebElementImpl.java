@@ -1,9 +1,22 @@
 package Utils.WrapperWebElementImpl;
 
 import Utils.Sleeper;
-import org.openqa.selenium.*;
-import org.openqa.selenium.interactions.Coordinates;
-import org.openqa.selenium.interactions.Locatable;
+import lombok.extern.slf4j.Slf4j;
+import org.openqa.selenium.By;
+import org.openqa.selenium.Dimension;
+import org.openqa.selenium.ElementNotInteractableException;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Keys;
+import org.openqa.selenium.NoSuchElementException;
+import org.openqa.selenium.NotFoundException;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.Point;
+import org.openqa.selenium.Rectangle;
+import org.openqa.selenium.SearchContext;
+import org.openqa.selenium.StaleElementReferenceException;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebDriverException;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.pagefactory.ElementLocator;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.FluentWait;
@@ -14,22 +27,17 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 public class WrapperWebElementImpl implements WrapperWebElement {
+
+    private static final long DEFAULT_TIMEOUT_SECONDS = 10L;
+    private static final long DEFAULT_POLLING_MILLIS = 500L;
 
     protected WebElement element;
     protected By by;
     protected WebDriver driver;
     protected ElementLocator locator;
 
-
-    /**
-     * Creates a Element for a given WebElement.
-     *
-     * @param driver  WebDriver
-     * @param element WebElement to wrap up
-     * @param by      by locator to wrap WebElement
-     * @param locator element locator
-     */
     public WrapperWebElementImpl(final WebDriver driver, final WebElement element, final By by, final ElementLocator locator) {
         this.driver = driver;
         this.element = element;
@@ -37,175 +45,144 @@ public class WrapperWebElementImpl implements WrapperWebElement {
         this.locator = locator;
     }
 
-    /**
-     * @see WebElement#click()
-     */
     @Override
     public void click() {
-        waitUntilEnabled();
+        waitUntilClickable();
         getElement().click();
     }
 
     @Override
     public void jsClick() {
-        ((JavascriptExecutor) getDriver()).executeScript("arguments[0].scrollIntoView(true);arguments[0].click();", getElement());
+        ((JavascriptExecutor) getDriver()).executeScript(
+                "arguments[0].scrollIntoView(true);arguments[0].click();",
+                getElement()
+        );
     }
 
-    /**
-     * @see WebElement#submit()
-     */
     @Override
     public void submit() {
         waitUntilPresent();
         getElement().submit();
     }
 
-    /**
-     * @see WebElement#sendKeys(CharSequence...)
-     */
     @Override
     public void sendKeys(CharSequence... textToSet) {
         waitUntilPresent();
         getElement().sendKeys(textToSet);
-        String keys = "";
-        for (CharSequence key : textToSet) {
-            if (key instanceof Keys) {
-                if (keys.isEmpty()) {
-                    keys = "Key." + ((Keys) key).name();
-                } else {
-                    keys += " + Key." + ((Keys) key).name();
-                }
-            } else {
-                if (keys.isEmpty()) {
-                    keys = key.toString();
-                } else {
-                    keys += key.toString();
-                }
-            }
-        }
-        log("Sending text/keys { " + keys + " } to the textbox " + elementLocator());
+        log.debug("Sent {} key sequence(s) to element {}", textToSet.length, elementLocator());
     }
 
-    /**
-     * @param textToSet text to set
-     * @see WrapperWebElement#sendKeybyKey(String)
-     */
     @Override
     public void sendKeybyKey(String textToSet) {
-        waitUntilPresent();
-        Arrays.stream(textToSet.split("")).forEach(str -> {
-            getElement().sendKeys(str);
-            Sleeper.sleep(200);
-        });
+        sendKeybyKey(200L, textToSet);
     }
 
-    /**
-     * @param timegap   time gap between each key stroke in millis
-     * @param textToSet test to set
-     * @see WrapperWebElement#sendKeybyKey(long, String)
-     */
     @Override
-    public void sendKeybyKey(long timegap, String textToSet) {
+    public void sendKeybyKey(long timegapMillis, String textToSet) {
         waitUntilPresent();
         Arrays.stream(textToSet.split("")).forEach(str -> {
             getElement().sendKeys(str);
-            Sleeper.sleep(timegap);
+            Sleeper.sleep(timegapMillis);
         });
     }
 
-    /**
-     * @see WebElement#clear()
-     */
     @Override
     public void clear() {
         waitUntilPresent();
         getElement().clear();
     }
 
-    /**
-     * @see WebElement#getTagName()
-     */
     @Override
     public String getTagName() {
         waitUntilPresent();
-        String tagName = getElement().getTagName();
-        return tagName;
+        return getElement().getTagName();
     }
 
-    /**
-     * @see WebElement#getAttribute(String)
-     */
     @Override
     public String getAttribute(String attr) {
         waitUntilPresent();
-        String value = getElement().getAttribute(attr);
-        return value;
+        return getElement().getAttribute(attr);
     }
 
-    /**
-     * @see WebElement#isSelected()
-     */
+    @Override
+    public String getDomProperty(String name) {
+        waitUntilPresent();
+        return getElement().getDomProperty(name);
+    }
+
+    @Override
+    public String getDomAttribute(String name) {
+        waitUntilPresent();
+        return getElement().getDomAttribute(name);
+    }
+
+    @Override
+    public String getAriaRole() {
+        waitUntilPresent();
+        return getElement().getAriaRole();
+    }
+
+    @Override
+    public String getAccessibleName() {
+        waitUntilPresent();
+        return getElement().getAccessibleName();
+    }
+
+    @Override
+    public SearchContext getShadowRoot() {
+        waitUntilPresent();
+        return getElement().getShadowRoot();
+    }
+
     @Override
     public boolean isSelected() {
         waitUntilPresent();
-        boolean selected = getElement().isSelected();
-        return selected;
+        return getElement().isSelected();
     }
 
-    /**
-     * @see WebElement#isEnabled()
-     */
     @Override
     public boolean isEnabled() {
         waitUntilPresent();
-        boolean enabled = getElement().isEnabled();
-        return enabled;
+        return getElement().isEnabled();
     }
 
-    /**
-     * @see WebElement#getText()
-     */
     @Override
     public String getText() {
         waitUntilPresent();
         String text = getElement().getText();
-        if (text.equals("")) {
-            Sleeper.sleep(500);
+        if (text.isEmpty()) {
+            Sleeper.sleep(500L);
             text = getElement().getText();
         }
         return text;
     }
 
-    /**
-     * @see WebElement#findElements(By)
-     */
     @Override
     public List<WebElement> findElements(By by) {
-        log("Finding the element list with DefaultElementLocator { " + by.toString() + " }");
+        log.debug("Finding element list with locator {{}}", by);
         return getElement().findElements(by);
     }
 
-    /**
-     * @see WebElement#findElement(By)
-     */
     @Override
     public WebElement findElement(By by) {
-        log("Finding the element with DefaultElementLocator { " + by.toString() + " }");
+        log.debug("Finding element with locator {{}}", by);
         return getElement().findElement(by);
     }
 
     @Override
     public String getTextContent() {
         waitUntilPresent();
-        String text = getElement().getAttribute("textContent");
-        log("Element text content is { " + text + " } " + elementLocator());
+        String text = getElement().getDomProperty("textContent");
+        log.debug("Element text content is {{}} {}", text, elementLocator());
         return text;
     }
 
     @Override
     public List<WrapperWebElement> findAllBy(By by) {
         waitUntilPresent();
-        return findElements(by).stream().map(element -> new WrapperWebElementImpl(driver, element, by, null)).collect(Collectors.toList());
+        return findElements(by).stream()
+                .map(child -> new WrapperWebElementImpl(driver, child, by, null))
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -214,116 +191,96 @@ public class WrapperWebElementImpl implements WrapperWebElement {
         return new WrapperWebElementImpl(driver, findElement(by), by, null);
     }
 
-    /**
-     * @see WebElement#isDisplayed()
-     */
     @Override
     public boolean isDisplayed() {
         waitUntilPresent();
-        boolean isdisplayed = getElement().isDisplayed();
-        log("Element is displayed { " + isdisplayed + " } " + elementLocator());
-        return isdisplayed;
+        boolean displayed = getElement().isDisplayed();
+        log.debug("Element is displayed {{}} {}", displayed, elementLocator());
+        return displayed;
     }
 
-    /**
-     * @see WebElement#getLocation()
-     */
     @Override
     public Point getLocation() {
         waitUntilPresent();
-        Point point = getElement().getLocation();
-        log("Element point X,Y { " + point.toString() + " } " + elementLocator());
-        return point;
+        return getElement().getLocation();
     }
 
-    /**
-     * @see WebElement#getSize()
-     */
     @Override
     public Dimension getSize() {
         waitUntilPresent();
-        Dimension dimension = getElement().getSize();
-        log("Element width,height { " + dimension.toString() + " } " + elementLocator());
-        return dimension;
+        return getElement().getSize();
     }
 
-    /**
-     * @see WebElement#getRect()
-     */
     @Override
     public Rectangle getRect() {
         waitUntilPresent();
-        Rectangle rect = getElement().getRect();
-        log("Element x,y { " + rect.getPoint().toString() + " } and width,height { " + rect.getDimension().toString() + " } " + elementLocator());
-        return rect;
+        return getElement().getRect();
     }
 
-    /**
-     * @see WebElement#getCssValue(String)
-     */
     @Override
     public String getCssValue(String css) {
         waitUntilPresent();
-        String cssValue = getElement().getCssValue(css);
-        log("Element CSS value is  { " + cssValue + " } " + elementLocator());
-        return cssValue;
+        return getElement().getCssValue(css);
     }
 
     @Override
     public void highlight() {
+        ((JavascriptExecutor) getDriver()).executeScript(
+                "arguments[0].style.outline='2px solid #ff4081';",
+                getElement()
+        );
     }
 
     @Override
     public void scrollIntoView() {
         waitUntilPresent();
-        log("Scrolling Element into view " + elementLocator());
+        log.debug("Scrolling element into view {}", elementLocator());
         ((JavascriptExecutor) getDriver()).executeScript("arguments[0].scrollIntoView(true);", getElement());
     }
 
     @Override
     public void refresh() {
-        ((JavascriptExecutor) getDriver()).executeScript("const tracker = arguments[0]._valueTracker;\n" +
-                "            if (tracker) {\n" +
-                "                tracker.setValue('');\n" +
-                "            }\n" +
-                "            arguments[0].dispatchEvent(new Event('change', { bubbles: true }));", getElement());
+        ((JavascriptExecutor) getDriver()).executeScript(
+                """
+                const tracker = arguments[0]._valueTracker;
+                if (tracker) {
+                    tracker.setValue('');
+                }
+                arguments[0].dispatchEvent(new Event('change', { bubbles: true }));
+                """,
+                getElement()
+        );
     }
 
-    /**
-     * @see WebElement#getScreenshotAs(OutputType)
-     */
     @Override
     public <X> X getScreenshotAs(OutputType<X> outputType) throws WebDriverException {
-        log("Take Screenshot");
+        log.debug("Taking element screenshot {}", elementLocator());
         return getElement().getScreenshotAs(outputType);
     }
 
     @Override
     public WebDriverWait waitForCondition() {
-        return new WebDriverWait(getDriver(), Duration.ofSeconds(10));
+        return waitForCondition(DEFAULT_TIMEOUT_SECONDS);
     }
 
     @Override
-    public FluentWait fluentWait() {
-        return new FluentWait<>(getDriver())
-                .withTimeout(Duration.ofSeconds(10))
-                .pollingEvery(Duration.ofMillis(500))
-                .ignoring(NoSuchElementException.class)
-                .ignoring(StaleElementReferenceException.class);
-    }
-
-    @Override
-    public FluentWait fluentWait(int timeout, int pollingtime) {
-        return new FluentWait<>(getDriver())
-                .withTimeout(Duration.ofSeconds(timeout))
-                .pollingEvery(Duration.ofSeconds(pollingtime))
-                .ignoring(NoSuchElementException.class);
-    }
-
     public WebDriverWait waitForCondition(long timeOutInSeconds) {
         return new WebDriverWait(getDriver(), Duration.ofSeconds(timeOutInSeconds));
     }
 
+    @Override
+    public FluentWait<WebDriver> fluentWait() {
+        return fluentWait((int) DEFAULT_TIMEOUT_SECONDS, (int) DEFAULT_POLLING_MILLIS);
+    }
+
+    @Override
+    public FluentWait<WebDriver> fluentWait(int timeoutSeconds, int pollingMillis) {
+        return new FluentWait<>(getDriver())
+                .withTimeout(Duration.ofSeconds(timeoutSeconds))
+                .pollingEvery(Duration.ofMillis(pollingMillis))
+                .ignoring(NoSuchElementException.class)
+                .ignoring(StaleElementReferenceException.class);
+    }
 
     @Override
     public WebElement getWrappedElement() {
@@ -333,12 +290,6 @@ public class WrapperWebElementImpl implements WrapperWebElement {
     @Override
     public WebDriver getWrappedDriver() {
         return getDriver();
-    }
-
-    @Override
-    public Coordinates getCoordinates() {
-        log("Locating Element Coordinates " + elementLocator());
-        return ((Locatable) getElement()).getCoordinates();
     }
 
     @Override
@@ -365,10 +316,10 @@ public class WrapperWebElementImpl implements WrapperWebElement {
 
     @Override
     public boolean isVisible() {
-        log("Element visibility");
+        log.debug("Checking element visibility {}", elementLocator());
         try {
-            WebElement element = getElement();
-            return (element != null) && (element.isDisplayed());
+            WebElement el = getElement();
+            return el != null && el.isDisplayed();
         } catch (ElementNotInteractableException | NoSuchElementException | StaleElementReferenceException e) {
             return false;
         }
@@ -376,7 +327,7 @@ public class WrapperWebElementImpl implements WrapperWebElement {
 
     @Override
     public WrapperWebElement waitUntilVisible() {
-        return waitUntilVisible(10);
+        return waitUntilVisible(DEFAULT_TIMEOUT_SECONDS);
     }
 
     @Override
@@ -391,7 +342,7 @@ public class WrapperWebElementImpl implements WrapperWebElement {
 
     @Override
     public WrapperWebElement waitByUntilVisible() {
-        return waitByUntilVisible(10);
+        return waitByUntilVisible(DEFAULT_TIMEOUT_SECONDS);
     }
 
     @Override
@@ -406,7 +357,7 @@ public class WrapperWebElementImpl implements WrapperWebElement {
 
     @Override
     public WrapperWebElement waitUntilPresent() {
-        return waitUntilPresent(10);
+        return waitUntilPresent(DEFAULT_TIMEOUT_SECONDS);
     }
 
     @Override
@@ -419,7 +370,7 @@ public class WrapperWebElementImpl implements WrapperWebElement {
 
     @Override
     public boolean waitUntilNotVisible() {
-        return waitUntilNotVisible(10);
+        return waitUntilNotVisible(DEFAULT_TIMEOUT_SECONDS);
     }
 
     @Override
@@ -436,7 +387,7 @@ public class WrapperWebElementImpl implements WrapperWebElement {
 
     @Override
     public WrapperWebElement waitUntilEnabled() {
-        return waitUntilEnabled(10);
+        return waitUntilEnabled(DEFAULT_TIMEOUT_SECONDS);
     }
 
     @Override
@@ -458,7 +409,7 @@ public class WrapperWebElementImpl implements WrapperWebElement {
 
     @Override
     public WrapperWebElement waitUntilClickable() {
-        return waitUntilClickable(10);
+        return waitUntilClickable(DEFAULT_TIMEOUT_SECONDS);
     }
 
     @Override
@@ -473,7 +424,7 @@ public class WrapperWebElementImpl implements WrapperWebElement {
 
     @Override
     public WrapperWebElement waitUntilDisabled() {
-        return waitUntilDisabled(10);
+        return waitUntilDisabled(DEFAULT_TIMEOUT_SECONDS);
     }
 
     @Override
@@ -493,23 +444,22 @@ public class WrapperWebElementImpl implements WrapperWebElement {
         return this;
     }
 
-
     @Override
     public String getValue() {
         waitUntilPresent();
-        String value = getElement().getAttribute("value");
-        log("Element value attribute is { " + value + " } " + elementLocator());
+        String value = getElement().getDomProperty("value");
+        log.debug("Element value property is {{}} {}", value, elementLocator());
         return value;
     }
 
     @Override
     public boolean isPresent() {
         try {
-            WebElement element = getElement();
-            if (element == null) {
+            WebElement el = getElement();
+            if (el == null) {
                 return false;
             }
-            element.isDisplayed();
+            el.isDisplayed();
             return true;
         } catch (ElementNotInteractableException e) {
             return true;
@@ -518,21 +468,10 @@ public class WrapperWebElementImpl implements WrapperWebElement {
         }
     }
 
-    /**
-     * Method to log the locator
-     *
-     * @return locator
-     */
     private String elementLocator() {
         if (locator != null) {
-            return "with { " + locator.toString() + " }";
+            return "with { " + locator + " }";
         }
-        return by != null ? "with { " + by.toString() + " }" : "";
-    }
-
-    private void log(String message) {
-//        if (LOG) {
-//            Logger.info(message);
-//        }
+        return by != null ? "with { " + by + " }" : "";
     }
 }
