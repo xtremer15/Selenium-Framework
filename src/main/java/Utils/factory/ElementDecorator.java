@@ -1,5 +1,6 @@
 package Utils.factory;
 
+import Annotations.CheckElementVisibility;
 import Utils.WrapperWebElementImpl.WrapperWebElement;
 import Utils.WrapperWebElementImpl.WrapperWebElementImpl;
 import Utils.annotation.ImplementedBy;
@@ -51,8 +52,10 @@ public class ElementDecorator implements FieldDecorator {
             fieldType = WrapperWebElement.class;
         }
 
+        CheckElementVisibility visibilityCheck = field.getAnnotation(CheckElementVisibility.class);
+
         if (WebElement.class.isAssignableFrom(fieldType)) {
-            return proxyForLocator(loader, fieldType, locator, driver);
+            return proxyForLocator(loader, fieldType, locator, driver, visibilityCheck, field.getName());
         } else if (List.class.isAssignableFrom(fieldType)) {
             Class<?> erasureClass = getErasureClass(field);
             return proxyForListLocator(loader, erasureClass, locator, driver);
@@ -72,7 +75,16 @@ public class ElementDecorator implements FieldDecorator {
     }
 
     protected <T> T proxyForLocator(ClassLoader loader, Class<T> fieldType, ElementLocator locator, WebDriver driver) {
-        InvocationHandler handler = new ElementHandler(fieldType, locator, driver);
+        return proxyForLocator(loader, fieldType, locator, driver, null, null);
+    }
+
+    protected <T> T proxyForLocator(ClassLoader loader,
+                                    Class<T> fieldType,
+                                    ElementLocator locator,
+                                    WebDriver driver,
+                                    CheckElementVisibility visibilityCheck,
+                                    String fieldName) {
+        InvocationHandler handler = new ElementHandler(fieldType, locator, driver, visibilityCheck, fieldName);
         return fieldType.cast(Proxy.newProxyInstance(
                 loader,
                 new Class<?>[]{fieldType, WebElement.class, WrapsElement.class},
