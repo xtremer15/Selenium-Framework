@@ -1,18 +1,15 @@
 package Utils;
 
-public final class Sleeper {
+import org.apache.commons.lang3.time.StopWatch;
 
-    private Sleeper() {
-    }
-
+public class Sleeper {
     public static void sleep(long millis) {
-        if (millis <= 0) {
-            return;
-        }
-        try {
-            Thread.sleep(millis);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+        StopWatch stopwatch = new StopWatch();
+        stopwatch.start();
+        do {
+
+        } while (stopwatch.getTime() < millis);
+        stopwatch.stop();
+        stopwatch.reset();
     }
 }
